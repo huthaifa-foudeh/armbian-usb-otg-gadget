@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Huthaifa Foudeh
+#
+# DHCP for the laptop on the USB link only: an address, no gateway and no DNS.
+# usb0 has a plain static address (no NetworkManager "shared" mode), so nothing is
+# forwarded or NATed from the USB link into the box's other networks.
+[Unit]
+Description=DHCP for the laptop on the USB link (address only, no routing)
+BindsTo=sys-subsystem-net-devices-usb0.device
+After=sys-subsystem-net-devices-usb0.device usb-gadget.service
+
+[Service]
+ExecStart=/usr/sbin/dnsmasq --keep-in-foreground --conf-file=/dev/null --port=0 \
+    --interface=usb0 --bind-dynamic --dhcp-authoritative \
+    --dhcp-range=192.168.7.100,192.168.7.200,255.255.255.0,1h \
+    --dhcp-option=3 --dhcp-option=6 \
+    --dhcp-leasefile=/run/usb-gadget-dhcp.leases --log-facility=-
+Restart=on-failure
+
+[Install]
+WantedBy=sys-subsystem-net-devices-usb0.device

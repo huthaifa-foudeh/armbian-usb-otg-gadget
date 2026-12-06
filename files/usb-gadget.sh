@@ -30,7 +30,9 @@ if [ ! -d "$GADGET" ]; then
     echo 0x02 > bDeviceSubClass
     echo 0x01 > bDeviceProtocol
     mkdir -p strings/0x409
-    cut -c1-16 /etc/machine-id > strings/0x409/serialnumber
+    # Stable serial that does not reveal /etc/machine-id (app-specific hash of it)
+    { systemd-id128 machine-id --app-specific=5f2b1c7e-8a4d-4e3b-9c61-0d7a2e9b4f10 2>/dev/null \
+        || head -c 8 /dev/urandom | od -An -tx1 | tr -d ' \n'; } | cut -c1-16 > strings/0x409/serialnumber
     echo "Armbian" > strings/0x409/manufacturer
     echo "$(hostname) (Armbian)" > strings/0x409/product
     mkdir -p configs/c.1/strings/0x409
@@ -45,4 +47,15 @@ fi
 
 cd "$GADGET"
 [ -n "$(cat UDC)" ] || ls /sys/class/udc | head -1 > UDC
+
+# Never route between the USB link and the box's other networks. Some images enable
+# net.ipv4.ip_forward globally, so drop forwarded traffic to/from usb0 explicitly.
+if command -v iptables >/dev/null; then
+    iptables -C FORWARD -i usb0 -j DROP 2>/dev/null || iptables -I FORWARD -i usb0 -j DROP
+    iptables -C FORWARD -o usb0 -j DROP 2>/dev/null || iptables -I FORWARD -o usb0 -j DROP
+fi
+if command -v ip6tables >/dev/null; then
+    ip6tables -C FORWARD -i usb0 -j DROP 2>/dev/null || ip6tables -I FORWARD -i usb0 -j DROP
+    ip6tables -C FORWARD -o usb0 -j DROP 2>/dev/null || ip6tables -I FORWARD -o usb0 -j DROP
+fi
 echo "USB gadget bound to $(cat UDC)"

@@ -44,11 +44,16 @@ What it sets up:
 | `/usr/local/sbin/usb-gadget.sh` | sets the OTG role to `device`, builds the configfs gadget (NCM + ACM) |
 | `usb-gadget.service` | runs it at every boot |
 | `86-usb-gadget-managed.rules` | lets NetworkManager manage `usb0` (it ignores gadget links by default) |
-| NM connection `usb-gadget` | `192.168.7.1/24`, shared mode = DHCP server for the laptop |
-| `dnsmasq-shared.d/usb-gadget.conf` | no gateway / DNS in the DHCP offer |
+| NM connection `usb-gadget` | static `192.168.7.1/24` on `usb0` — no forwarding, no NAT |
+| `usb-gadget-dhcp.service` | small dnsmasq bound to `usb0` only: hands the laptop an address, with no gateway and no DNS |
 | `serial-getty@ttyGS0` | login on the USB serial console |
 
-`dnsmasq-base` is installed if missing (NetworkManager shared mode needs the binary).
+`dnsmasq-base` (the binary only, not the system dnsmasq service) is installed if missing.
+
+The USB link is deliberately not routed: a host plugged into the cable can reach the box,
+but cannot use the box to reach the box's other networks (no NAT, and forwarded traffic
+to/from `usb0` is dropped even on images that enable `ip_forward` globally). The USB serial number is an
+app-specific hash of the machine ID, so the real `/etc/machine-id` is not exposed.
 
 ## Use (from the laptop)
 
