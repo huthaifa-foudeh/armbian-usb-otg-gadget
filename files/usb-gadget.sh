@@ -5,16 +5,22 @@
 # Turn the box's USB-OTG port into a USB device for a laptop:
 #   - NCM network interface (box side: usb0)
 #   - ACM serial console (box side: /dev/ttyGS0)
+# Settings come from /etc/default/usb-gadget (SUBNET, optional DEV_MAC/HOST_MAC).
 set -e
 
 GADGET=/sys/kernel/config/usb_gadget/otgbox
-DEV_MAC="${DEV_MAC:-02:1a:11:00:00:01}"    # box side, locally administered
-HOST_MAC="${HOST_MAC:-02:1a:11:00:00:02}"  # laptop side, stays the same across reboots
+SUBNET="${SUBNET:-192.168.7}"
+# Locally administered MACs. The 5th byte is the last number of SUBNET in hex, so boxes
+# that share a laptop get different MACs and the laptop names each link enx021a1100<NN>02.
+NN=$(printf '%02x' "${SUBNET##*.}")
+DEV_MAC="${DEV_MAC:-02:1a:11:00:$NN:01}"    # box side
+HOST_MAC="${HOST_MAC:-02:1a:11:00:$NN:02}"  # laptop side, stays the same across reboots
 
 modprobe libcomposite
 mountpoint -q /sys/kernel/config || mount -t configfs none /sys/kernel/config
 
-# Switch the OTG port from host to device (Amlogic GXL/G12 USB glue exposes a role switch)
+# Switch the OTG port from host to device where the USB glue has a role switch (Amlogic
+# GXL/G12). Rockchip RK3318 boxes are switched by the device-tree overlay instead.
 for role in /sys/class/usb_role/*/role; do
     [ -w "$role" ] && echo device > "$role"
 done
@@ -58,4 +64,4 @@ if command -v ip6tables >/dev/null; then
     ip6tables -C FORWARD -i usb0 -j DROP 2>/dev/null || ip6tables -I FORWARD -i usb0 -j DROP
     ip6tables -C FORWARD -o usb0 -j DROP 2>/dev/null || ip6tables -I FORWARD -o usb0 -j DROP
 fi
-echo "USB gadget bound to $(cat UDC)"
+echo "USB gadget bound to $(cat UDC), box $SUBNET.1, MACs $DEV_MAC (box) / $HOST_MAC (laptop)"

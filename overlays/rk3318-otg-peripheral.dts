@@ -1,0 +1,43 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Huthaifa Foudeh
+/dts-v1/;
+/plugin/;
+
+/*
+ * RK3318/RK3328 TV box (Armbian rk3318-box device tree): use the USB 2.0 OTG port
+ * (dwc2 at ff580000) as a USB device, so a laptop can control the box over one cable
+ * (USB gadget: network + serial console).
+ * The board DT keeps the OTG port's 5 V output (vcc_otg_vbus, GPIO0_A2) always on, which
+ * makes a USB-C laptop see a power source instead of a device, so that output is turned off.
+ * install.sh only adds this overlay when the board's 5 V switch really is GPIO0_A2.
+ */
+/ {
+	compatible = "rockchip,rk3328";
+
+	fragment@0 {
+		target-path = "/usb@ff580000";
+		__overlay__ {
+			dr_mode = "peripheral";
+			status = "okay";
+		};
+	};
+
+	fragment@1 {
+		target-path = "/vcc-otg-vbus";
+		__overlay__ {
+			status = "disabled";
+		};
+	};
+
+	fragment@2 {
+		target-path = "/pinctrl/gpio@ff210000";
+		__overlay__ {
+			otg-vbus-off-hog {
+				gpio-hog;
+				gpios = <2 0>;	/* GPIO0_A2, active high */
+				output-low;
+				line-name = "otg-vbus-off";
+			};
+		};
+	};
+};

@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Huthaifa Foudeh
+#
+# At shutdown, unbind the USB gadget while login sessions are being stopped. That hangs up
+# the USB serial console, so a login shell still waiting for the laptop to read its output
+# (nobody had the console open) exits at once instead of holding up shutdown for 90 s.
+[Unit]
+Description=Unbind the USB-OTG gadget early at shutdown
+After=usb-gadget.service systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/true
+ExecStop=-/bin/sh -c 'echo > /sys/kernel/config/usb_gadget/otgbox/UDC'
+
+[Install]
+WantedBy=multi-user.target

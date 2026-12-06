@@ -8,6 +8,8 @@ Before=NetworkManager.service
 [Service]
 Type=oneshot
 RemainAfterExit=yes
+# SUBNET and optional DEV_MAC/HOST_MAC, written by install.sh
+EnvironmentFile=-/etc/default/usb-gadget
 ExecStart=/usr/local/sbin/usb-gadget.sh
 
 [Install]
